@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dollar ⇢ Rupee Converter</title>
+  <style>
+    :root{
+      --bg:#0f172a;
+      --card:#0b1220;
+      --accent:#06b6d4;
+      --glass: rgba(255,255,255,0.04);
+      --muted: #94a3b8;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;
+      background: linear-gradient(180deg,#071029 0%, #071620 60%);
+      color:#e6eef6;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:32px;
+    }
+    .card{
+      width:100%;
+      max-width:720px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      border-radius:16px;
+      padding:28px;
+      box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+      border: 1px solid rgba(255,255,255,0.04);
+    }
+    h1{margin:0 0 8px 0;font-size:20px}
+    p.lead{margin:0 0 18px 0;color:var(--muted);font-size:14px}
+
+    .row{display:flex;gap:12px;align-items:center}
+    .col{flex:1}
+
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+    input[type="number"], input[type="text"]{
+      width:100%;
+      padding:10px 12px;
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,0.04);
+      background:var(--glass);
+      color:inherit;
+      font-size:15px;
+      outline:none;
+    }
+    input[type="number"]::-webkit-inner-spin-button{opacity:0.6}
+
+    .controls{display:flex;gap:10px;margin-top:16px}
+    button{
+      padding:10px 14px;border-radius:10px;border:0;cursor:pointer;font-weight:600;
+      background:linear-gradient(90deg,var(--accent),#8b5cf6);
+      color:#06202a;
+      box-shadow:0 6px 18px rgba(6,182,212,0.12);
+    }
+    button.secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);font-weight:600}
+
+    .result{
+      margin-top:18px;padding:14px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.015));
+      border:1px solid rgba(255,255,255,0.03);
+      display:flex;justify-content:space-between;align-items:center;gap:12px
+    }
+    .big{font-size:20px;font-weight:700}
+    .muted{color:var(--muted);font-size:13px}
+
+    .small-note{margin-top:12px;color:var(--muted);font-size:13px}
+
+    @media (max-width:560px){
+      .row{flex-direction:column}
+      .controls{flex-direction:column}
+      button{width:100%}
+    }
+  </style>
+</head>
+<body>
+  <main class="card" role="main">
+    <h1>Dollar ⇢ Rupee Converter</h1>
+    <p class="lead">Quickly convert USD to INR. Edit the exchange rate if you want a different reference.</p>
+
+    <div class="row">
+      <div class="col">
+        <label for="usd">Amount (USD)</label>
+        <input id="usd" type="number" min="0" step="0.01" value="1">
+      </div>
+      <div style="width:12px"></div>
+      <div class="col">
+        <label for="rate">Exchange rate (1 USD = ? INR)</label>
+        <input id="rate" type="number" min="0" step="0.0001" value="83.50">
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="convert">Convert</button>
+      <button class="secondary" id="swap">Swap → INR to USD</button>
+      <button class="secondary" id="reset">Reset</button>
+    </div>
+
+    <div id="out" class="result" aria-live="polite">
+      <div>
+        <div class="muted">Converted</div>
+        <div id="converted" class="big">₹ 83.50</div>
+      </div>
+      <div style="text-align:right">
+        <div class="muted">Details</div>
+        <div id="detail" class="muted">1 USD × 83.50 = 83.50 INR</div>
+      </div>
+    </div>
+
+    <p class="small-note">Tip: Exchange rate is prefilled but not live — update it manually to match the current market rate from your preferred source.</p>
+  </main>
+
+  <script>
+    const usdEl = document.getElementById('usd');
+    const rateEl = document.getElementById('rate');
+    const convertedEl = document.getElementById('converted');
+    const detailEl = document.getElementById('detail');
+    const convertBtn = document.getElementById('convert');
+    const swapBtn = document.getElementById('swap');
+    const resetBtn = document.getElementById('reset');
+
+    let direction = 'USD_TO_INR'; // or INR_TO_USD
+
+    function fmt(n){
+      // compact formatting with two decimals
+      return Number(n).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+    }
+
+    function update(){
+      const amt = parseFloat(usdEl.value) || 0;
+      const rate = parseFloat(rateEl.value) || 0;
+      if(direction === 'USD_TO_INR'){
+        const res = amt * rate;
+        convertedEl.textContent = '₹ ' + fmt(res);
+        detailEl.textContent = `${fmt(amt)} USD × ${fmt(rate)} = ${fmt(res)} INR`;
+      } else {
+        // interpret the first input as INR amount
+        const res = amt / rate;
+        convertedEl.textContent = '$ ' + fmt(res);
+        detailEl.textContent = `${fmt(amt)} INR ÷ ${fmt(rate)} = ${fmt(res)} USD`;
+      }
+    }
+
+    convertBtn.addEventListener('click', ()=>{
+      update();
+    });
+
+    // swap mode: interpret input as INR and convert to USD
+    swapBtn.addEventListener('click', ()=>{
+      if(direction === 'USD_TO_INR'){
+        direction = 'INR_TO_USD';
+        swapBtn.textContent = 'Swap → USD to INR';
+        document.querySelector('label[for="usd"]').textContent = 'Amount (INR)';
+        document.querySelector('label[for="rate"]').textContent = 'Exchange rate (1 USD = ? INR)';
+        convertBtn.textContent = 'Convert';
+      } else {
+        direction = 'USD_TO_INR';
+        swapBtn.textContent = 'Swap → INR to USD';
+        document.querySelector('label[for="usd"]').textContent = 'Amount (USD)';
+        document.querySelector('label[for="rate"]').textContent = 'Exchange rate (1 USD = ? INR)';
+        convertBtn.textContent = 'Convert';
+      }
+      // recalc after swapping
+      update();
+    });
+
+    resetBtn.addEventListener('click', ()=>{
+      usdEl.value = 1;
+      rateEl.value = 83.50;
+      direction = 'USD_TO_INR';
+      document.querySelector('label[for="usd"]').textContent = 'Amount (USD)';
+      swapBtn.textContent = 'Swap → INR to USD';
+      update();
+    });
+
+    // live update when pressing enter in any input
+    [usdEl, rateEl].forEach(el=>{
+      el.addEventListener('keydown', (e)=>{
+        if(e.key === 'Enter') update();
+      });
+      el.addEventListener('input', ()=>{
+        // optional live preview
+        update();
+      });
+    });
+
+    // initial render
+    update();
+  </script>
+</body>
+</html>
